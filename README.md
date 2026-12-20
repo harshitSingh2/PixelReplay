@@ -18,7 +18,3 @@ Each committed stroke pushes `{ type, changes: [{ index, before, after }] }` ont
 
 ### 2. Replay source, speed changes & Clear Board
 `startReplay()` reads directly from `undoStack` in chronological order. Changing speed (`1x`/`2x`/`4x`) updates `replaySpeed`, and the next `setTimeout` uses the new delay. Clicking **Clear Board** calls `stopReplay()` (canceling `replayTimerId` and setting `isReplaying = false`) before clearing the grid and stacks.
-
-## Demo & Media
-- Live URL: _Add deployed link_
-- Screenshot / recording: _Add asset path_
