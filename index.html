@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PixelReplay — 16×16 Pixel Art Studio | SCRIPT_WARS.OS</title>
+  <style>
+    :root {
+      --bg-paper: #f6f4ee;
+      --bg-grid: rgba(17, 17, 17, 0.06);
+      --surface: #ffffff;
+      --surface-alt: #f0ede4;
+      --surface-dark: #141414;
+      --ink: #111111;
+      --ink-muted: #525252;
+
+      --accent-amber: #fbbf24;
+      --accent-amber-soft: #fef3c7;
+      --accent-blue: #0284c7;
+      --accent-blue-soft: #e0f2fe;
+      --accent-green: #10b981;
+      --accent-green-soft: #d1fae5;
+      --accent-red: #ef4444;
+      --accent-red-soft: #fee2e2;
+
+      --border: 2px solid var(--ink);
+      --shadow-sm: 2px 2px 0 var(--ink);
+      --shadow-md: 4px 4px 0 var(--ink);
+      --shadow-lg: 6px 6px 0 var(--ink);
+      --radius: 4px;
+
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .app-shell {
+        padding: 24px 24px 44px;
+      }
+    }
+
+    /* Header */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .hero-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+
+    .brand-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: var(--accent-amber);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 3px 10px;
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(1.45rem, 3vw, 2.1rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .hero-subtitle {
+      margin: 4px 0 0;
+      color: var(--ink-muted);
+      font-size: 0.92rem;
+      max-width: 620px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 8px 12px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--accent-green);
+    }
+
+    .status-dot.replaying {
+      background: var(--accent-red);
+      animation: pulse 0.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* OS Windows */
+    .os-window {
+      background: var(--surface);
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .os-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--ink);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border-bottom: var(--border);
+    }
+
+    .os-titlebar.amber {
+      background: var(--accent-amber);
+      color: var(--ink);
+    }
+
+    .os-titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .os-title-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .os-controls {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .os-body {
+      padding: 16px;
+    }
+
+    /* Main Layout */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .studio-grid {
+        grid-template-columns: 310px 1fr;
+      }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 9px 12px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-amber { background: var(--accent-amber); }
+    .btn-blue { background: var(--accent-blue); color: #ffffff; }
+    .btn-green { background: var(--accent-green); color: #ffffff; }
+    .btn-red { background: var(--accent-red-soft); color: #991b1b; }
+
+    .btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+      transform: translate(-1px, -1px);
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 0.72rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      padding: 1px 5px;
+      border: 1.5px solid var(--ink);
+      border-radius: 3px;
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 0.68rem;
+      font-weight: 900;
+    }
+
+    /* Sidebar Controls */
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .group-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Palette */
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+
+    .swatch-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: var(--border);
+      border-radius: 3px;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 1px 1px 0 var(--ink);
+      transition: transform 0.08s ease;
+    }
+
+    .swatch-btn:hover:not(:disabled) {
+      transform: scale(1.08);
+    }
+
+    .swatch-btn.active {
+      outline: 3px solid var(--accent-blue);
+      outline-offset: 1px;
+      transform: scale(1.08);
+      z-index: 1;
+    }
+
+    .swatch-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .custom-color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    input[type="color"] {
+      width: 34px;
+      height: 28px;
+      border: var(--border);
+      border-radius: 3px;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    /* 16x16 Pixel Grid */
+    .canvas-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .grid-frame {
+      width: 100%;
+      max-width: 512px;
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      background: #ffffff;
+      padding: 6px;
+    }
+
+    .pixel-grid {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+      border: 1px solid #d4d4d4;
+    }
+
+    .pixel-grid.replaying {
+      cursor: not-allowed;
+    }
+
+    .pixel-cell {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      border-right: 1px solid rgba(17, 17, 17, 0.1);
+      border-bottom: 1px solid rgba(17, 17, 17, 0.1);
+      transition: background-color 0.04s linear;
+    }
+
+    .pixel-grid.no-gridlines .pixel-cell {
+      border-right: none;
+      border-bottom: none;
+    }
+
+    .pixel-grid:not(.replaying) .pixel-cell:hover {
+      box-shadow: inset 0 0 0 2px rgba(2, 132, 199, 0.75);
+    }
+
+    /* Replay Bar */
+    .replay-panel {
+      width: 100%;
+      max-width: 512px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-alt);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .replay-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      border: var(--border);
+      border-radius: 3px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-green);
+      transition: width 0.08s linear;
+    }
+
+    .replay-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .canvas-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .status-output {
+      display: block;
+      width: 100%;
+      max-width: 512px;
+      padding: 8px 12px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    /* Stack Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .inspector-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .stat-card {
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      background: var(--surface-alt);
+      font-family: var(--font-mono);
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero-header">
+      <div>
+        <div class="brand-eyebrow">
+          <span>▣</span>
+          <span>SCRIPT_WARS.OS // TASK_02 // PIXEL_REPLAY.JS</span>
+        </div>
+        <h1 class="hero-title">PixelReplay</h1>
+        <p class="hero-subtitle">
+          16×16 DOM-grid pixel art studio with event delegation, branching Undo/Redo history, and stroke-by-stroke Time-Lapse Replay.
+        </p>
+      </div>
+      <div class="status-pill" aria-live="polite">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">STUDIO READY</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="studio-grid">
+        <!-- LEFT SIDEBAR: Tools, Palette & History -->
+        <aside class="os-window" aria-label="Drawing Tools and Palette">
+          <div class="os-titlebar amber">
+            <div class="os-titlebar-left">
+              <span>▣</span>
+              <span class="os-title-text">TOOLBOX.SYS</span>
+            </div>
+            <div class="os-controls"><span>—</span><span>□</span><span>×</span></div>
+          </div>
+          <div class="os-body">
+            <!-- Tools -->
+            <div class="control-group">
+              <div class="group-label">
+                <span>Active Tool</span>
+                <span id="activeToolLabel">BRUSH</span>
+              </div>
+              <div class="tool-grid" role="group" aria-label="Drawing tools">
+                <button id="toolBrush" class="btn btn-sm active" type="button" data-tool="brush">BRUSH</button>
+                <button id="toolEraser" class="btn btn-sm" type="button" data-tool="eraser">ERASER</button>
+                <button id="toolFill" class="btn btn-sm" type="button" data-tool="fill">BUCKET</button>
+              </div>
+            </div>
+
+            <!-- Palette -->
+            <div class="control-group">
+              <div class="group-label">
+                <span>Color Palette</span>
+                <span>16 SWATCHES</span>
+              </div>
+              <div id="paletteGrid" class="palette-grid" role="group" aria-label="Color swatches"></div>
+              <div class="custom-color-row">
+                <input id="customColorInput" type="color" value="#111111" aria-label="Custom color picker" />
+                <span id="customColorHex">#111111</span>
+                <span style="margin-left:auto; color:var(--ink-muted); font-size:0.68rem;">CUSTOM</span>
+              </div>
+            </div>
+
+            <!-- Undo / Redo -->
+            <div class="control-group">
+              <div class="group-label">
+                <span>History Stack</span>
+                <span>CTRL+Z / CTRL+Y</span>
+              </div>
+              <div class="history-grid">
+                <button id="undoBtn" class="btn btn-sm" type="button" disabled>
+                  ↩ UNDO <span id="undoBadge" class="badge">0</span>
+                </button>
+                <button id="redoBtn" class="btn btn-sm" type="button" disabled>
+                  ↪ REDO <span id="redoBadge" class="badge">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="control-group">
+              <div class="group-label">
+                <span>Canvas Actions</span>
+                <span>LOCALSTORAGE</span>
+              </div>
+              <div class="history-grid">
+                <button id="toggleGridBtn" class="btn btn-sm" type="button">GRID: ON</button>
+                <button id="exportPngBtn" class="btn btn-sm btn-amber" type="button">EXPORT PNG</button>
+              </div>
+              <div style="margin-top: 8px;">
+                <button id="clearBoardBtn" class="btn btn-sm btn-red" style="width:100%;" type="button">
+                  CLEAR BOARD
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT AREA: 16×16 DOM Grid + Replay Controls -->
+        <section class="os-window" aria-label="16 by 16 Pixel Art Canvas">
+          <div class="os-titlebar">
+            <div class="os-titlebar-left">
+              <span>▣</span>
+              <span class="os-title-text">CANVAS_16X16.DOM — 256 CELLS</span>
+            </div>
+            <div class="os-controls">
+              <span id="coordDisplay">CELL: —</span>
+            </div>
+          </div>
+          <div class="os-body canvas-stage">
+            <div class="grid-frame">
+              <div id="pixelGrid" class="pixel-grid" role="application" aria-label="16 by 16 pixel art grid"></div>
+            </div>
+
+            <!-- Time-Lapse Replay Controls -->
+            <div class="replay-panel">
+              <div class="replay-controls">
+                <div style="display:flex; gap:8px;">
+                  <button id="replayBtn" class="btn btn-sm btn-green" type="button">▶ REPLAY</button>
+                  <button id="stopReplayBtn" class="btn btn-sm btn-red hidden" type="button">■ STOP</button>
+                </div>
+                <div class="speed-group" role="group" aria-label="Replay speed">
+                  <button class="btn btn-sm speed-btn active" type="button" data-speed="1">1x</button>
+                  <button class="btn btn-sm speed-btn" type="button" data-speed="2">2x</button>
+                  <button class="btn btn-sm speed-btn" type="button" data-speed="4">4x</button>
+                </div>
+              </div>
+              <div class="progress-track" aria-label="Replay progress">
+                <div id="replayProgressFill" class="progress-fill"></div>
+              </div>
+              <div class="replay-meta">
+                <span id="replayStepText">STEP: 0 / 0</span>
+                <span id="replaySpeedText">SPEED: 1x (80ms/px)</span>
+              </div>
+            </div>
+
+            <output id="statusOutput" class="status-output" aria-live="polite">
+              Click or drag on the 16×16 grid to paint. All changes auto-save to localStorage.
+            </output>
+          </div>
+        </section>
+      </div>
+
+      <!-- Compact State & History Telemetry -->
+      <section class="os-window" aria-label="State Inspector">
+        <div class="os-titlebar">
+          <div class="os-titlebar-left">
+            <span>▣</span>
+            <span class="os-title-text">HISTORY_INSPECTOR.LOG</span>
+          </div>
+          <div class="os-controls"><span>—</span><span>□</span><span>×</span></div>
+        </div>
+        <div class="os-body">
+          <div class="inspector-grid">
+            <div class="stat-card">
+              <div class="stat-label">Undo Stack Actions</div>
+              <div id="statUndo" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Redo Stack Actions</div>
+              <div id="statRedo" class="stat-value">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Total Replay Steps (Pixels)</div>
+              <div id="statSteps" class="stat-value">0</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    'use strict';
+
+    const GRID_SIZE = 16;
+    const TOTAL_CELLS = GRID_SIZE * GRID_SIZE;
+    const EMPTY_COLOR = '#ffffff';
+    const STORAGE_KEY = 'pixelreplay_state_v1';
+    const BASE_REPLAY_DELAY_MS = 80;
+
+    const PALETTE = [
+      '#111111', '#525252', '#a3a3a3', '#ffffff',
+      '#ef4444', '#f97316', '#fbbf24', '#facc15',
+      '#22c55e', '#10b981', '#06b6d4', '#0284c7',
+      '#3b82f6', '#8b5cf6', '#ec4899', '#92400e'
+    ];
+
+    const state = {
+      pixels: new Array(TOTAL_CELLS).fill(EMPTY_COLOR),
+      undoStack: [],
+      redoStack: [],
+      activeTool: 'brush',
+      activeColor: '#111111',
+      showGridlines: true,
+
+      isPointerDown: false,
+      activeActionType: 'stroke',
+      // Map keeps the original `before` color if a drag crosses the same cell twice
+      strokeChanges: new Map(),
+
+      isReplaying: false,
+      replaySpeed: 1,
+      replayTimer: null,
+      replayQueue: [],
+      replayIndex: 0
+    };
+
+    const el = {
+      pixelGrid: document.getElementById('pixelGrid'),
+      paletteGrid: document.getElementById('paletteGrid'),
+      customColorInput: document.getElementById('customColorInput'),
+      customColorHex: document.getElementById('customColorHex'),
+      activeToolLabel: document.getElementById('activeToolLabel'),
+      toolBrush: document.getElementById('toolBrush'),
+      toolEraser: document.getElementById('toolEraser'),
+      toolFill: document.getElementById('toolFill'),
+      undoBtn: document.getElementById('undoBtn'),
+      redoBtn: document.getElementById('redoBtn'),
+      undoBadge: document.getElementById('undoBadge'),
+      redoBadge: document.getElementById('redoBadge'),
+      toggleGridBtn: document.getElementById('toggleGridBtn'),
+      exportPngBtn: document.getElementById('exportPngBtn'),
+      clearBoardBtn: document.getElementById('clearBoardBtn'),
+      replayBtn: document.getElementById('replayBtn'),
+      stopReplayBtn: document.getElementById('stopReplayBtn'),
+      speedButtons: document.querySelectorAll('.speed-btn'),
+      replayProgressFill: document.getElementById('replayProgressFill'),
+      replayStepText: document.getElementById('replayStepText'),
+      replaySpeedText: document.getElementById('replaySpeedText'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      statusOutput: document.getElementById('statusOutput'),
+      coordDisplay: document.getElementById('coordDisplay'),
+      statUndo: document.getElementById('statUndo'),
+      statRedo: document.getElementById('statRedo'),
+      statSteps: document.getElementById('statSteps')
+    };
+
+    const cellEls = [];
+
+    function buildGrid() {
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < TOTAL_CELLS; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'pixel-cell';
+        cell.dataset.index = String(i);
+        cellEls.push(cell);
+        frag.appendChild(cell);
+      }
+      el.pixelGrid.appendChild(frag);
+    }
+
+    function buildPalette() {
+      const frag = document.createDocumentFragment();
+      PALETTE.forEach((hex) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch-btn' + (hex === state.activeColor ? ' active' : '');
+        btn.style.backgroundColor = hex;
+        btn.dataset.color = hex;
+        btn.setAttribute('aria-label', `Select color ${hex}`);
+        frag.appendChild(btn);
+      });
+      el.paletteGrid.appendChild(frag);
+    }
+
+    function setCellColor(index, color) {
+      state.pixels[index] = color;
+      if (cellEls[index]) {
+        cellEls[index].style.backgroundColor = color;
+      }
+    }
+
+    function renderAllCells() {
+      for (let i = 0; i < TOTAL_CELLS; i++) {
+        cellEls[i].style.backgroundColor = state.pixels[i];
+      }
+    }
+
+    function countTotalReplaySteps() {
+      let total = 0;
+      for (let i = 0; i < state.undoStack.length; i++) {
+        total += state.undoStack[i].changes.length;
+      }
+      return total;
+    }
+
+    function updateUI() {
+      const undoCount = state.undoStack.length;
+      const redoCount = state.redoStack.length;
+      const totalSteps = countTotalReplaySteps();
+
+      el.undoBadge.textContent = String(undoCount);
+      el.redoBadge.textContent = String(redoCount);
+      el.statUndo.textContent = String(undoCount);
+      el.statRedo.textContent = String(redoCount);
+      el.statSteps.textContent = String(totalSteps);
+
+      el.undoBtn.disabled = state.isReplaying || undoCount === 0;
+      el.redoBtn.disabled = state.isReplaying || redoCount === 0;
+      el.toolBrush.disabled = state.isReplaying;
+      el.toolEraser.disabled = state.isReplaying;
+      el.toolFill.disabled = state.isReplaying;
+      el.customColorInput.disabled = state.isReplaying;
+      el.exportPngBtn.disabled = state.isReplaying;
+      el.replayBtn.disabled = state.isReplaying || totalSteps === 0;
+
+      el.paletteGrid.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.disabled = state.isReplaying;
+        btn.classList.toggle('active', btn.dataset.color === state.activeColor && state.activeTool !== 'eraser');
+      });
+
+      el.pixelGrid.classList.toggle('replaying', state.isReplaying);
+      el.statusDot.classList.toggle('replaying', state.isReplaying);
+      el.statusText.textContent = state.isReplaying ? 'REPLAYING...' : 'STUDIO READY';
+      el.replayBtn.classList.toggle('hidden', state.isReplaying);
+      el.stopReplayBtn.classList.toggle('hidden', !state.isReplaying);
+
+      if (!state.isReplaying) {
+        el.replayStepText.textContent = `STEP: 0 / ${totalSteps}`;
+      }
+      const delay = Math.round(BASE_REPLAY_DELAY_MS / state.replaySpeed);
+      el.replaySpeedText.textContent = `SPEED: ${state.replaySpeed}x (${delay}ms/px)`;
+    }
+
+    function setMessage(text) {
+      el.statusOutput.textContent = text;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          pixels: state.pixels,
+          undoStack: state.undoStack,
+          redoStack: state.redoStack
+        }));
+      } catch (err) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.pixels) && parsed.pixels.length === TOTAL_CELLS) {
+          state.pixels = parsed.pixels;
+        }
+        if (Array.isArray(parsed.undoStack)) state.undoStack = parsed.undoStack;
+        if (Array.isArray(parsed.redoStack)) state.redoStack = parsed.redoStack;
+      } catch (err) {}
+    }
+
+    function recordAction(action) {
+      if (!action || !action.changes || action.changes.length === 0) return;
+      state.undoStack.push(action);
+      state.redoStack = []; // clear redo branch on any new edit
+      saveState();
+      updateUI();
+    }
+
+    function undo() {
+      if (state.isReplaying || state.undoStack.length === 0) return null;
+      const action = state.undoStack.pop();
+      for (let i = action.changes.length - 1; i >= 0; i--) {
+        const { index, before } = action.changes[i];
+        setCellColor(index, before);
+      }
+      state.redoStack.push(action);
+      saveState();
+      updateUI();
+      setMessage(`Undid ${action.type} (${action.changes.length} cell${action.changes.length === 1 ? '' : 's'}).`);
+      return action;
+    }
+
+    function redo() {
+      if (state.isReplaying || state.redoStack.length === 0) return null;
+      const action = state.redoStack.pop();
+      for (let i = 0; i < action.changes.length; i++) {
+        const { index, after } = action.changes[i];
+        setCellColor(index, after);
+      }
+      state.undoStack.push(action);
+      saveState();
+      updateUI();
+      setMessage(`Redid ${action.type} (${action.changes.length} cell${action.changes.length === 1 ? '' : 's'}).`);
+      return action;
+    }
+
+    function getDrawColor() {
+      return state.activeTool === 'eraser' ? EMPTY_COLOR : state.activeColor;
+    }
+
+    function paintCellDuringDrag(index) {
+      const targetColor = getDrawColor();
+      const currentColor = state.pixels[index];
+      if (currentColor === targetColor) return;
+
+      if (!state.strokeChanges.has(index)) {
+        // Store the cell's initial color once so re-entering it keeps the true `before`
+        state.strokeChanges.set(index, { index, before: currentColor, after: targetColor });
+      } else {
+        state.strokeChanges.get(index).after = targetColor;
+      }
+
+      setCellColor(index, targetColor);
+    }
+
+    function commitActiveStroke() {
+      if (!state.isPointerDown) return;
+      state.isPointerDown = false;
+
+      const changes = [];
+      state.strokeChanges.forEach((entry) => {
+        if (entry.before !== entry.after) {
+          changes.push(entry);
+        }
+      });
+      state.strokeChanges.clear();
+
+      if (changes.length > 0) {
+        recordAction({
+          id: Date.now() + Math.random(),
+          type: state.activeActionType,
+          changes
+        });
+        setMessage(`Saved ${state.activeActionType} (${changes.length} cell${changes.length === 1 ? '' : 's'}).`);
+      }
+    }
+
+    // Iterative BFS flood fill so we never hit recursion limits
+    function applyFloodFill(startIndex, fillColor) {
+      const targetColor = state.pixels[startIndex];
+      if (targetColor === fillColor) return null;
+
+      const visited = new Uint8Array(TOTAL_CELLS);
+      const queue = [startIndex];
+      const changes = [];
+      visited[startIndex] = 1;
+
+      while (queue.length > 0) {
+        const idx = queue.shift();
+        if (state.pixels[idx] !== targetColor) continue;
+
+        changes.push({ index: idx, before: targetColor, after: fillColor });
+        setCellColor(idx, fillColor);
+
+        const row = Math.floor(idx / GRID_SIZE);
+        const col = idx % GRID_SIZE;
+
+        if (row > 0 && !visited[idx - GRID_SIZE]) { visited[idx - GRID_SIZE] = 1; queue.push(idx - GRID_SIZE); }
+        if (row < GRID_SIZE - 1 && !visited[idx + GRID_SIZE]) { visited[idx + GRID_SIZE] = 1; queue.push(idx + GRID_SIZE); }
+        if (col > 0 && !visited[idx - 1]) { visited[idx - 1] = 1; queue.push(idx - 1); }
+        if (col < GRID_SIZE - 1 && !visited[idx + 1]) { visited[idx + 1] = 1; queue.push(idx + 1); }
+      }
+
+      if (changes.length > 0) {
+        const action = { id: Date.now() + Math.random(), type: 'fill', changes };
+        recordAction(action);
+        setMessage(`Filled ${changes.length} cell${changes.length === 1 ? '' : 's'}.`);
+        return action;
+      }
+      return null;
+    }
+
+    function selectTool(tool) {
+      if (state.isReplaying) return;
+      state.activeTool = tool;
+      el.activeToolLabel.textContent = tool.toUpperCase();
+      el.toolBrush.classList.toggle('active', tool === 'brush');
+      el.toolEraser.classList.toggle('active', tool === 'eraser');
+      el.toolFill.classList.toggle('active', tool === 'fill');
+      updateUI();
+    }
+
+    function setActiveColor(hex) {
+      state.activeColor = hex.toLowerCase();
+      el.customColorInput.value = state.activeColor;
+      el.customColorHex.textContent = state.activeColor;
+      if (state.activeTool === 'eraser') selectTool('brush');
+      updateUI();
+    }
+
+    function clearBoard() {
+      if (state.isReplaying) {
+        stopReplay(true);
+      }
+
+      const changes = [];
+      for (let i = 0; i < TOTAL_CELLS; i++) {
+        if (state.pixels[i] !== EMPTY_COLOR) {
+          changes.push({ index: i, before: state.pixels[i], after: EMPTY_COLOR });
+          setCellColor(i, EMPTY_COLOR);
+        }
+      }
+
+      if (changes.length > 0) {
+        recordAction({ id: Date.now() + Math.random(), type: 'clear', changes });
+        setMessage('Board cleared (press Ctrl+Z to undo).');
+      } else {
+        setMessage('Board is already empty.');
+      }
+    }
+
+    function startReplay() {
+      if (state.isReplaying) return;
+      const queue = [];
+      for (let i = 0; i < state.undoStack.length; i++) {
+        const action = state.undoStack[i];
+        for (let j = 0; j < action.changes.length; j++) {
+          queue.push(action.changes[j]);
+        }
+      }
+      if (queue.length === 0) {
+        setMessage('Nothing to replay yet — paint something first!');
+        return;
+      }
+
+      state.isReplaying = true;
+      state.replayQueue = queue;
+      state.replayIndex = 0;
+
+      // Clear visual cells without mutating state.pixels so stopping early can restore cleanly
+      for (let i = 0; i < TOTAL_CELLS; i++) {
+        cellEls[i].style.backgroundColor = EMPTY_COLOR;
+      }
+
+      el.replayProgressFill.style.width = '0%';
+      updateUI();
+      setMessage(`Replaying ${queue.length} recorded pixel steps...`);
+      scheduleNextReplayTick();
+    }
+
+    function scheduleNextReplayTick() {
+      if (!state.isReplaying) return;
+      // Read state.replaySpeed on every tick so live speed changes apply immediately
+      const delay = Math.max(10, Math.round(BASE_REPLAY_DELAY_MS / state.replaySpeed));
+      state.replayTimer = setTimeout(() => {
+        if (!state.isReplaying) return;
+
+        const step = state.replayQueue[state.replayIndex];
+        cellEls[step.index].style.backgroundColor = step.after;
+        state.replayIndex += 1;
+
+        const total = state.replayQueue.length;
+        const pct = (state.replayIndex / total) * 100;
+        el.replayProgressFill.style.width = `${pct.toFixed(1)}%`;
+        el.replayStepText.textContent = `STEP: ${state.replayIndex} / ${total}`;
+
+        if (state.replayIndex < total) {
+          scheduleNextReplayTick();
+        } else {
+          stopReplay(false);
+          setMessage('Replay complete!');
+        }
+      }, delay);
+    }
+
+    function stopReplay(wasCancelled = true) {
+      if (state.replayTimer !== null) {
+        clearTimeout(state.replayTimer);
+        state.replayTimer = null;
+      }
+      state.isReplaying = false;
+      state.replayQueue = [];
+      state.replayIndex = 0;
+      renderAllCells();
+      el.replayProgressFill.style.width = '0%';
+      updateUI();
+      if (wasCancelled) {
+        setMessage('Replay stopped. Artwork restored.');
+      }
+    }
+
+    function exportToPng() {
+      if (state.isReplaying) return;
+      const scale = 32;
+      const offscreen = document.createElement('canvas');
+      offscreen.width = GRID_SIZE * scale;
+      offscreen.height = GRID_SIZE * scale;
+      const ctx = offscreen.getContext('2d');
+
+      for (let i = 0; i < TOTAL_CELLS; i++) {
+        const row = Math.floor(i / GRID_SIZE);
+        const col = i % GRID_SIZE;
+        ctx.fillStyle = state.pixels[i];
+        ctx.fillRect(col * scale, row * scale, scale, scale);
+      }
+
+      const link = document.createElement('a');
+      link.download = 'pixelreplay.png';
+      link.href = offscreen.toDataURL('image/png');
+      link.click();
+      setMessage('Exported pixelreplay.png (512×512).');
+    }
+
+    function bindEvents() {
+      // Single delegated pointer listeners on the parent grid instead of 256 per-cell listeners
+      el.pixelGrid.addEventListener('pointerdown', (e) => {
+        if (state.isReplaying) return;
+        const cell = e.target.closest('.pixel-cell');
+        if (!cell) return;
+        e.preventDefault();
+
+        const index = Number(cell.dataset.index);
+        if (state.activeTool === 'fill') {
+          applyFloodFill(index, state.activeColor);
+          return;
+        }
+
+        state.isPointerDown = true;
+        state.activeActionType = 'stroke';
+        state.strokeChanges.clear();
+        paintCellDuringDrag(index);
+      });
+
+      el.pixelGrid.addEventListener('pointermove', (e) => {
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const cell = target ? target.closest('.pixel-cell') : null;
+        if (cell) {
+          const idx = Number(cell.dataset.index);
+          const row = Math.floor(idx / GRID_SIZE) + 1;
+          const col = (idx % GRID_SIZE) + 1;
+          el.coordDisplay.textContent = `CELL: R${row} C${col}`;
+          if (state.isPointerDown && !state.isReplaying) {
+            paintCellDuringDrag(idx);
+          }
+        }
+      });
+
+      el.pixelGrid.addEventListener('pointerleave', () => {
+        el.coordDisplay.textContent = 'CELL: —';
+      });
+
+      // Listen on window so releasing the pointer outside the grid still commits cleanly
+      window.addEventListener('pointerup', commitActiveStroke);
+      window.addEventListener('pointercancel', commitActiveStroke);
+
+      el.toolBrush.addEventListener('click', () => selectTool('brush'));
+      el.toolEraser.addEventListener('click', () => selectTool('eraser'));
+      el.toolFill.addEventListener('click', () => selectTool('fill'));
+
+      el.paletteGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.swatch-btn');
+        if (!btn || state.isReplaying) return;
+        setActiveColor(btn.dataset.color);
+      });
+
+      el.customColorInput.addEventListener('input', (e) => {
+        setActiveColor(e.target.value);
+      });
+
+      el.undoBtn.addEventListener('click', undo);
+      el.redoBtn.addEventListener('click', redo);
+
+      el.toggleGridBtn.addEventListener('click', () => {
+        state.showGridlines = !state.showGridlines;
+        el.pixelGrid.classList.toggle('no-gridlines', !state.showGridlines);
+        el.toggleGridBtn.textContent = `GRID: ${state.showGridlines ? 'ON' : 'OFF'}`;
+      });
+
+      el.exportPngBtn.addEventListener('click', exportToPng);
+      el.clearBoardBtn.addEventListener('click', clearBoard);
+
+      el.replayBtn.addEventListener('click', startReplay);
+      el.stopReplayBtn.addEventListener('click', () => stopReplay(true));
+
+      el.speedButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.replaySpeed = Number(btn.dataset.speed);
+          el.speedButtons.forEach((b) => b.classList.toggle('active', b === btn));
+          updateUI();
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (state.isReplaying) return;
+        const mod = e.ctrlKey || e.metaKey;
+        if (!mod) return;
+
+        const key = e.key.toLowerCase();
+        if (key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          undo();
+        } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+          e.preventDefault();
+          redo();
+        }
+      });
+    }
+
+    function init() {
+      buildGrid();
+      buildPalette();
+      loadState();
+      renderAllCells();
+      bindEvents();
+      updateUI();
+
+      // Expose core helpers for README inspection and console testing
+      window.recordAction = recordAction;
+      window.undo = undo;
+      window.redo = redo;
+      window.startReplay = startReplay;
+      window.stopReplay = stopReplay;
+      window.applyFloodFill = applyFloodFill;
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
